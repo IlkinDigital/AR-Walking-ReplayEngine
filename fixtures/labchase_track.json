@@ -1,0 +1,30 @@
+{
+  "kind": "labchase-track",
+  "version": 1,
+  "frame": "Corner0-relative",
+  "units": "m",
+  "source": "canonical",
+  "corners": [
+    {
+      "label": "Corner0",
+      "x": 0,
+      "z": 0
+    },
+    {
+      "label": "Corner1",
+      "x": 0,
+      "z": 14.7
+    },
+    {
+      "label": "Corner2",
+      "x": 36.534,
+      "z": 14.7
+    },
+    {
+      "label": "Corner3",
+      "x": 36.534,
+      "z": 0
+    }
+  ],
+  "note": "LabChase track 36.534 x 14.7 m, from the Unity Inspector minus Corner0."
+}

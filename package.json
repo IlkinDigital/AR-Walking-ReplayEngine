@@ -1,0 +1,46 @@
+{
+  "name": "labchase-replay-studio",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Local-first 3D replay and analysis of LabChase Quest 3 walking-study recordings.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "playwright test",
+    "fixtures": "node scripts/write-fixtures.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/roboto": "5.3.0",
+    "@fontsource-variable/roboto-mono": "5.3.0",
+    "@react-three/drei": "10.7.9",
+    "@react-three/fiber": "9.8.2",
+    "@visx/axis": "4.0.0",
+    "@visx/scale": "4.0.0",
+    "lucide-react": "1.76.0",
+    "papaparse": "5.7.1",
+    "radix-ui": "1.8.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.187.0",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "24.19.2",
+    "@types/papaparse": "5.5.2",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2",
+    "vite": "8.3.8",
+    "vitest": "5.1.1"
+  }
+}
