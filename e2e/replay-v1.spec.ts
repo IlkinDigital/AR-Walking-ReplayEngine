@@ -2,6 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { deflateRawSync, crc32 } from 'node:zlib'
 import { generateSyntheticV1 } from '../src/demo/syntheticV1.ts'
 import { questReplica, QUEST_HEADERS } from '../src/data/v1/questReplica.ts'
+import { buildV1Session } from '../src/data/v1/session.ts'
+import { file } from '../src/data/v1/testkit.ts'
 
 const errors: string[] = []
 const SHOTS = process.env.SHOT_DIR
@@ -189,4 +191,71 @@ test.describe('dark theme', () => {
     await expect(hud(page)).toContainText(/Flashing\s*Yes/)
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/v1-dark-follow.png` })
   })
+})
+
+test('v1: opens in Follow; the lap timeline ends one second after LAP_ENDED', async ({ page }) => {
+  const g = generateSyntheticV1()
+  const s = buildV1Session([file('samples', g.samples), file('events', g.events), file('corners', g.corners), file('colliders', g.colliders, 'centerline_colliders.csv')], { synthetic: true })
+  await loadV1Demo(page)
+  await expect(page.getByRole('button', { name: 'Follow participant (3)' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.panel-tab').filter({ hasText: 'Viewport' })).toContainText('Follow ·')
+  const laps = page.getByRole('list', { name: 'Laps' }).getByRole('button')
+  for (const k of [1, 2]) {
+    const lap = s.laps[k]!
+    expect(lap.t1 - lap.endedS!).toBeGreaterThan(1.5) // the segment runs on past the lap
+    await laps.nth(k).click()
+    const max = Number(await page.locator('input.scrubber').getAttribute('max'))
+    expect(max).toBeCloseTo(lap.endedS! + 1 - lap.t0, 6)
+  }
+  // Reset returns to the default view.
+  await page.keyboard.press('2')
+  await expect(page.getByRole('button', { name: 'Top-down (2)' })).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('r')
+  await expect(page.getByRole('button', { name: 'Follow participant (3)' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('v1: timeline collapses; viewport, dock and details resize', async ({ page }) => {
+  await loadV1Demo(page)
+  const lanes = page.getByLabel('Recorded lap state and overlay events')
+  const toggle = page.getByRole('button', { name: 'Timeline' })
+  await expect(lanes).toBeVisible()
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(lanes).toHaveCount(0)
+  await expect(page.locator('input.scrubber')).toBeVisible()
+  await expect(page.getByRole('button', { name: /^(Play|Pause) \(Space\)$/ })).toBeVisible()
+  await toggle.click()
+  await expect(lanes).toBeVisible()
+
+  // Drag the viewport / timeline divider up by 120 px: the viewport shrinks.
+  const stage = page.locator('#stage')
+  const before = (await stage.boundingBox())!.height
+  const h = page.getByRole('separator', { name: 'Resize viewport and timeline' })
+  const hb = (await h.boundingBox())!
+  await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2 - 120, { steps: 6 })
+  await page.mouse.up()
+  const after = (await stage.boundingBox())!.height
+  expect(before - after).toBeGreaterThan(100)
+  expect(before - after).toBeLessThan(140)
+  // Double-click restores the default.
+  await h.dblclick()
+  await expect.poll(async () => Math.round((await stage.boundingBox())!.height)).toBe(Math.round(before))
+
+  // Details panel: keyboard and drag.
+  const details = page.getByRole('complementary', { name: 'Session details' })
+  const w0 = (await details.boundingBox())!.width
+  const v = page.getByRole('separator', { name: 'Resize details panel' })
+  await v.focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect.poll(async () => Math.round((await details.boundingBox())!.width)).toBe(Math.round(w0) + 16)
+  const vb = (await v.boundingBox())!
+  await page.mouse.move(vb.x + vb.width / 2, vb.y + 300)
+  await page.mouse.down()
+  await page.mouse.move(vb.x + vb.width / 2 - 200, vb.y + 300, { steps: 6 })
+  await page.mouse.up()
+  await expect.poll(async () => Math.round((await details.boundingBox())!.width)).toBeGreaterThan(Math.round(w0) + 180)
+  await expect(page.locator('#stage canvas')).toBeVisible()
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/v1-resized.png` })
 })

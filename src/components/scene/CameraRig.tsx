@@ -82,7 +82,8 @@ export function CameraRig() {
       frameAt(c, 0, TOP_POLAR, animate)
     } else if (camera.preset === 'follow') {
       const dist = Math.min(9, Math.max(4.5, box.radius * 0.45))
-      void c.rotateTo(c.azimuthAngle, 0.95, animate)
+      // First framing (Follow is the default view) starts from the isometric angle.
+      void c.rotateTo(animate ? c.azimuthAngle : ISO_AZIMUTH, 0.95, animate)
       void c.dollyTo(dist, animate)
       void c.moveTo(frame.sx, frame.sy - 0.5, frame.sz, animate)
     }

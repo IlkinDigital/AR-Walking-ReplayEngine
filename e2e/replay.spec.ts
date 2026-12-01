@@ -32,6 +32,8 @@ async function canvasHasContent(page: Page) {
 test('synthetic demo is labelled everywhere and renders a 3D scene', async ({ page }) => {
   await loadDemo(page)
   await expect(page.locator('header').getByText('Synthetic', { exact: true })).toBeVisible()
+  // Follow (the default) frames the participant; the isometric view shows the whole track.
+  await page.keyboard.press('1')
   await expect(page.locator('#stage').getByText('36.534 m', { exact: true })).toBeVisible()
   await expect(page.locator('#stage').getByText('14.7 m', { exact: true })).toBeVisible()
   await expect(page.getByRole('list', { name: 'Laps' }).getByRole('button')).toHaveCount(3)

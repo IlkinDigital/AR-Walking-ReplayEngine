@@ -196,16 +196,24 @@ export function v1LapToLap(l: V1Lap): Lap {
   return { index: l.index, label: l.label, startIdx: l.startIdx, stopIdx: l.stopIdx, complete: l.status === 'completed', endReason: 'v1' }
 }
 
+/** Seconds of recording shown after a lap's LAP_ENDED event. */
+export const LAP_TAIL_S = 1
+
 export function buildV1LapModel(session: V1Session, lap: V1Lap, opts: V1ModelOptions = { nominalTrackFallback: false }): LapModel {
   const s = session.samples
   const a = lap.startIdx
-  const b = lap.stopIdx + 1
+  // The view ends LAP_TAIL_S after LAP_ENDED. The segment itself (lap.t1) runs on
+  // to the next lap or the session end; those idle samples stay in the session
+  // but are not part of the lap's playback, timeline or charts.
+  const viewEnd = lap.endedS !== null ? Math.min(lap.t1, lap.endedS + LAP_TAIL_S) : lap.t1
+  let b = lap.stopIdx + 1
+  while (b > a + 1 && s.t[b - 1]! > viewEnd + 1e-9) b--
   const n = b - a
   const t0 = lap.t0
   const sessionT = s.t.subarray(a, b)
   const t = new Float64Array(n)
   for (let i = 0; i < n; i++) t[i] = i ? Math.max(t[i - 1]!, sessionT[i]! - t0) : Math.max(0, sessionT[i]! - t0)
-  const duration = Math.max(lap.t1 - t0, n ? t[n - 1]! : 0)
+  const duration = Math.max(viewEnd - t0, n ? t[n - 1]! : 0)
   const x = s.head.x.subarray(a, b), y = s.head.y.subarray(a, b), z = s.head.z.subarray(a, b)
   const tracking = s.tracking.subarray(a, b)
   const gapS = s.stats.gapThresholdS

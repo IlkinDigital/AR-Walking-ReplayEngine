@@ -133,6 +133,10 @@ the scrubber all use it.
 - **Lap 0** is the pre-lap segment.
 - **A segment runs until the next one starts**, so idle time, returning to
   start and application pauses belong to the lap they follow.
+- **The lap view ends 1 s after `LAP_ENDED`.** Playback, the timeline and the
+  charts stop there, so minutes of idle recording (or a late `SESSION_ENDED`)
+  do not compress the lap. The samples after that stay in the session and in
+  its exports. A lap without `LAP_ENDED` shows its whole segment.
 - **Lap timing** comes from `LAP_STARTED` / `LAP_ENDED`:
   - The start and end times give the active lap duration.
   - The `LAP_ENDED` value gives the status: `completed`, `aborted_manual`,

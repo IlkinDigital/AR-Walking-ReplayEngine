@@ -190,6 +190,73 @@ h2 {
   box-shadow: inset 0 2px 0 var(--accent);
 }
 
+/* ---------- workbench: resizable panels ---------- */
+.workbench {
+  --side-w-default: 340px;
+}
+@media (min-width: 1536px) {
+  .workbench {
+    --side-w-default: 380px;
+  }
+}
+/* The hit area is 7px, centred on the 1px gap between panels. */
+.splitter {
+  position: absolute;
+  z-index: 20;
+  touch-action: none;
+  outline: none;
+}
+.splitter::after {
+  content: '';
+  position: absolute;
+  background: transparent;
+  transition: background-color 120ms ease-out;
+}
+.splitter--horizontal {
+  left: 0;
+  right: 0;
+  top: -4px;
+  height: 7px;
+  cursor: row-resize;
+}
+.splitter--horizontal::after {
+  inset: 2px 0;
+}
+.splitter--vertical {
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  width: 7px;
+  cursor: col-resize;
+}
+.splitter--vertical::after {
+  inset: 0 2px;
+}
+/* Stacked (narrow) layout: panels take their natural size. */
+@media (max-width: 1023.98px) {
+  .splitter {
+    display: none;
+  }
+}
+.splitter:hover::after,
+.splitter:focus-visible::after,
+.splitter[data-active]::after {
+  background: var(--accent);
+}
+body[data-resizing] {
+  user-select: none;
+}
+body[data-resizing='horizontal'] {
+  cursor: row-resize;
+}
+body[data-resizing='vertical'] {
+  cursor: col-resize;
+}
+/* Keep the 3D canvas from swallowing the pointer mid-drag. */
+body[data-resizing] canvas {
+  pointer-events: none;
+}
+
 /* ---------- controls ---------- */
 .btn {
   display: inline-flex;

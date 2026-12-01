@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Dialog } from 'radix-ui'
 import { X } from 'lucide-react'
 import { playback, SPEEDS } from '../playback/controller'
-import { useStudio } from '../state/store'
+import { DEFAULT_CAMERA, useStudio } from '../state/store'
 import { currentModel } from '../state/lapContext'
 import { jumpEvent, stepSample } from './timeline/Transport'
 
@@ -100,7 +100,7 @@ export function useShortcuts() {
           break
         case 'r':
         case 'R':
-          s.setCamera('iso')
+          s.setCamera(DEFAULT_CAMERA)
           break
         default:
           return

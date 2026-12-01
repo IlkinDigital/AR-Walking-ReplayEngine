@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { Tooltip } from 'radix-ui'
 import { useStudio } from './state/store'
 import { LapProvider } from './state/lapContext'
@@ -12,34 +13,106 @@ import { InspectorV1 } from './components/panels/InspectorV1'
 import { useLap } from './state/lapContext'
 import { fromDataTransfer } from './data/import/browser'
 import { ShortcutsDialog, useShortcuts } from './components/Shortcuts'
+import { Splitter } from './components/Splitter'
 
 function Workbench() {
   const error = useStudio((s) => s.loadError)
   const isV1 = useStudio((s) => s.v1 !== null)
+  const layout = useStudio((s) => s.layout)
+  const setLayout = useStudio((s) => s.setLayout)
+  const [root, rootSize] = useSize<HTMLDivElement>()
+  const [main, mainSize] = useSize<HTMLElement>()
+  const [dock, dockSize] = useSize<HTMLDivElement>()
+  const [side, sideSize] = useSize<HTMLDivElement>()
+  const rootW = rootSize.w || window.innerWidth
+  const mainH = mainSize.h || window.innerHeight
+  const vars = {
+    '--side-w': layout.sideW ? `${layout.sideW}px` : 'var(--side-w-default)',
+    ...(layout.dockH ? { '--dock-h': `${layout.dockH}px` } : {}),
+  } as CSSProperties
+
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-1 gap-px bg-bg lg:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_380px]">
-      <main id="main" className="flex min-h-[calc(100dvh-35px)] flex-col gap-px bg-bg lg:min-h-0">
+    <div ref={root} className="workbench grid min-h-0 flex-1 grid-cols-1 gap-px bg-bg lg:grid-cols-[minmax(0,1fr)_var(--side-w)]" style={vars}>
+      <main ref={main} id="main" className="flex min-h-[calc(100dvh-35px)] flex-col gap-px bg-bg lg:min-h-0">
         <h1 className="sr-only">Replay of the selected lap</h1>
         {error && (
           <div className="callout callout--danger m-3 mb-0" role="alert">
             The new file could not be read, so the previous recording is still shown. {error}
           </div>
         )}
-        <div className="panel flex min-h-[340px] flex-1 flex-col">
+        <div className="panel flex min-h-[340px] flex-1 flex-col lg:min-h-[160px]">
           <ViewportTab />
           <Stage />
         </div>
-        <div className="panel">
-          <div className="panel-tab">
-            <span className="panel-tab__title">Timeline</span>
-            <span className="text-ink-3">{isV1 ? 'Recorded lap state · overlay enabled / GameObject / flashing · events · elapsed_s' : 'Overlay-manager lane · lap scrubber · whole recording'}</span>
+        <div ref={dock} className={`relative flex min-h-0 flex-col ${layout.dockH ? 'lg:h-[var(--dock-h)] lg:max-h-[calc(100%-160px)]' : 'lg:max-h-[46%]'}`}>
+          <Splitter
+            orientation="horizontal"
+            label="Resize viewport and timeline"
+            value={layout.dockH ?? dockSize.h}
+            min={DOCK_MIN}
+            max={Math.max(DOCK_MIN, mainH - 160)}
+            invert
+            sizeAt={(_, y) => (main.current ? main.current.getBoundingClientRect().bottom - y : 300)}
+            onSize={(dockH) => setLayout({ dockH })}
+            onReset={() => setLayout({ dockH: null })}
+          />
+          <div className="scroll-thin flex min-h-0 flex-1 flex-col gap-px lg:overflow-y-auto">
+            <TimelinePanel isV1={isV1} />
+            <ChartPanel />
           </div>
-          <Transport />
         </div>
-        <ChartPanel />
       </main>
-      {isV1 ? <InspectorV1 /> : <Inspector />}
+      <div ref={side} className="relative grid min-h-0 grid-rows-[minmax(0,1fr)]">
+        <Splitter
+          orientation="vertical"
+          label="Resize details panel"
+          value={layout.sideW ?? sideSize.w}
+          min={SIDE_MIN}
+          max={Math.max(SIDE_MIN, rootW - 480)}
+          invert
+          sizeAt={(x) => (root.current ? root.current.getBoundingClientRect().right - x : 340)}
+          onSize={(sideW) => setLayout({ sideW })}
+          onReset={() => setLayout({ sideW: null })}
+        />
+        {isV1 ? <InspectorV1 /> : <Inspector />}
+      </div>
     </div>
+  )
+}
+
+const DOCK_MIN = 64
+
+/** Live border-box size of an element. */
+function useSize<T extends HTMLElement>() {
+  const ref = useRef<T>(null)
+  const [size, setSize] = useState({ w: 0, h: 0 })
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setSize((p) => (p.w === el.offsetWidth && p.h === el.offsetHeight ? p : { w: el.offsetWidth, h: el.offsetHeight })))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  return [ref, size] as const
+}
+const SIDE_MIN = 260
+
+function TimelinePanel({ isV1 }: { isV1: boolean }) {
+  const open = useStudio((s) => s.layout.timelineOpen)
+  const setLayout = useStudio((s) => s.setLayout)
+  return (
+    <section className="panel" aria-label="Timeline">
+      <div className="panel-tab">
+        <button type="button" className="panel-tab__title cursor-pointer border-0 font-[inherit] text-[11.5px]" aria-expanded={open} onClick={() => setLayout({ timelineOpen: !open })}>
+          <ChevronDown size={13} className={`transition-transform ${open ? '' : '-rotate-90'}`} />
+          Timeline
+        </button>
+        <span className="truncate text-ink-3">
+          {open ? (isV1 ? 'Recorded lap state · overlay enabled / GameObject / flashing · events · elapsed_s' : 'Overlay-manager lane · lap scrubber · whole recording') : 'Collapsed · playback controls and scrubber only'}
+        </span>
+      </div>
+      <Transport lanes={open} />
+    </section>
   )
 }
 

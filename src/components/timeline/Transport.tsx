@@ -39,7 +39,8 @@ export function jumpEvent(model: LapModel, dir: 1 | -1) {
   playback.seek(target)
 }
 
-export function Transport() {
+/** `lanes` false collapses the timeline to the controls and the scrubber. */
+export function Transport({ lanes = true }: { lanes?: boolean }) {
   const { model } = useLap()
   const tr = useTransport()
   const laps = useStudio((s) => s.laps)
@@ -141,7 +142,7 @@ export function Transport() {
 
       {/* Inset so lap time lines up exactly with the chart's time axis below. */}
       <div className="relative mt-2 ml-[31px] mr-[-9px]">
-        {model.v1 ? (
+        {!lanes ? null : model.v1 ? (
           <LapTapeV1 />
         ) : (
           <>
@@ -168,9 +169,9 @@ export function Transport() {
           }}
           onInput={(e) => playback.seek(Number((e.target as HTMLInputElement).value))}
         />
-        <TimeTicks duration={model.duration} />
+        {lanes && <TimeTicks duration={model.duration} />}
       </div>
-      <SessionStrip />
+      {lanes && <SessionStrip />}
     </div>
   )
 }

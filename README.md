@@ -110,7 +110,7 @@ The *Validation* panel reports problems by file and line. It checks:
   neighbouring valid samples.
 - **Across a gap, an untracked sample or a missing value** the pose is held at
   the last sample. The HUD shows a warning and path lines break there.
-- **The timeline** shows rows for:
+- **The timeline** covers the lap plus 1 s after `LAP_ENDED` and shows rows for:
   - lap state: running, returning, paused, gaps, tracking loss, track moved,
     and the `LAP_STARTED` / `LAP_ENDED` ticks
   - overlay enabled, with configuration labels
@@ -255,7 +255,8 @@ All distances are in **metres**, Corner0-relative.
   - The *Recording* strip below shows the whole file; click a lap block to open that lap.
   - Click an ON/OFF tick to jump to it. Tooltips give the raw marker, CSV line and Quest clock time.
 - **Chart:** hovering previews that instant (a ghost marker appears in 3D). Click or drag to seek. Use the lane chips to choose what is plotted.
-- **Camera:** isometric, top-down, follow and free orbit presets, plus fit and reset. Orbit with the left mouse button, pan with the right, zoom with the wheel.
+- **Camera:** a recording opens in *Follow participant*. Isometric, top-down and free orbit are the other presets, plus fit and reset (reset returns to Follow). Orbit with the left mouse button, pan with the right, zoom with the wheel.
+- **Layout:** drag the divider above the Timeline to trade viewport height for timeline and metrics, and the divider left of Details to change its width. Arrow keys move a focused divider; double-click or Enter restores the default. Collapse the Timeline from its tab to keep only the playback controls and scrubber. Sizes are remembered in this browser.
 - **Keyboard shortcuts:**
 
   | Key | Action |
@@ -267,7 +268,7 @@ All distances are in **metres**, Corner0-relative.
   | `[` / `]` | change speed |
   | P / N | previous / next lap |
   | `,` / `.` | previous / next recorded event |
-  | 1–4 | camera presets |
+  | 1–4 | camera presets (Follow is 3 and the default) |
   | F | fit view |
   | R | reset view |
   | ? | help |

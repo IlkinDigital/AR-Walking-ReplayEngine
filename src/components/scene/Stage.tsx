@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, useRef, type ReactNode } from 'react'
 import { Box, Footprints, Maximize, Orbit, RotateCcw, Square, Tag } from 'lucide-react'
 import { useLap, usePlayhead, usePlayheadKey } from '../../state/lapContext'
-import { useStudio, type CameraPreset } from '../../state/store'
+import { DEFAULT_CAMERA, useStudio, type CameraPreset } from '../../state/store'
 import { lerpAt } from '../../playback/sampling'
 import { nearestOnTrack } from '../../geometry/track'
 import { fmtNum } from '../../lib/format'
@@ -195,7 +195,7 @@ function CameraBar() {
       <IconButton label="Fit view (F)" onClick={fit}>
         <Maximize size={15} />
       </IconButton>
-      <IconButton label="Reset view (R)" onClick={() => setCamera('iso')}>
+      <IconButton label="Reset view (R)" onClick={() => setCamera(DEFAULT_CAMERA)}>
         <RotateCcw size={15} />
       </IconButton>
       <IconButton label={cornerLabels ? 'Hide corner labels' : 'Show corner labels'} pressed={cornerLabels} onClick={() => setLayer('cornerLabels', !cornerLabels)}>

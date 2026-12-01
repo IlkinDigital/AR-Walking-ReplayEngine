@@ -17,6 +17,18 @@ export type CapsuleMode = 'off' | 'recorded' | 'simulated'
 export type PathColor = 'uniform' | 'deviation'
 export type Facing = 'neutral' | 'travel' | 'recorded'
 export type CameraPreset = 'iso' | 'top' | 'follow' | 'free'
+/** The view a recording opens in, and what Reset (R) returns to. */
+export const DEFAULT_CAMERA: CameraPreset = 'follow'
+
+/**
+ * Workbench layout. Sizes are px; null means the built-in default
+ * (Details 340/380 px wide, bottom dock sized to its content).
+ */
+export interface PanelLayout {
+  sideW: number | null
+  dockH: number | null
+  timelineOpen: boolean
+}
 export type LaneKey =
   | 'deviation'
   | 'speed'
@@ -109,6 +121,7 @@ interface StudioState {
   signedDeviation: boolean
   lanes: Record<LaneKey, boolean>
   chartsOpen: boolean
+  layout: PanelLayout
   theme: ThemeName
   camera: { preset: CameraPreset; nonce: number; fit: number }
   helpOpen: boolean
@@ -142,6 +155,7 @@ interface StudioState {
   setSignedDeviation(v: boolean): void
   toggleLane(k: LaneKey): void
   setChartsOpen(v: boolean): void
+  setLayout(patch: Partial<PanelLayout>): void
   setTheme(t: ThemeName): void
   setCamera(p: CameraPreset): void
   fitView(): void
@@ -152,6 +166,7 @@ export type HeightView = 'floor' | 'raw'
 
 const THEME_KEY = 'labchase.theme'
 const HEIGHT_VIEW_KEY = 'labchase.heightView'
+const LAYOUT_KEY = 'labchase.layout'
 /** Earlier versions remembered a user track here; overrides are now per session only. */
 const LEGACY_TRACK_KEY = 'labchase.lastTrack'
 
@@ -168,6 +183,18 @@ const writeLocal = (k: string, v: string | null) => {
     else localStorage.setItem(k, v)
   } catch {
     /* storage unavailable: preferences simply don't persist */
+  }
+}
+
+const DEFAULT_LAYOUT: PanelLayout = { sideW: null, dockH: null, timelineOpen: true }
+const size = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null)
+const initialLayout = (): PanelLayout => {
+  try {
+    const raw = JSON.parse(readLocal(LAYOUT_KEY) ?? 'null') as Partial<PanelLayout> | null
+    if (!raw || typeof raw !== 'object') return DEFAULT_LAYOUT
+    return { sideW: size(raw.sideW), dockH: size(raw.dockH), timelineOpen: raw.timelineOpen !== false }
+  } catch {
+    return DEFAULT_LAYOUT
   }
 }
 
@@ -213,8 +240,9 @@ export const useStudio = create<StudioState>((set, get) => ({
   signedDeviation: false,
   lanes: { ...LEGACY_LANES, ...V1_LANES, deviation: true, speed: true } as Record<LaneKey, boolean>,
   chartsOpen: true,
+  layout: initialLayout(),
   theme: initialTheme(),
-  camera: { preset: 'iso', nonce: 0, fit: 0 },
+  camera: { preset: DEFAULT_CAMERA, nonce: 0, fit: 0 },
   helpOpen: false,
   alignment: NO_ALIGNMENT,
 
@@ -237,7 +265,7 @@ export const useStudio = create<StudioState>((set, get) => ({
         targetError: null,
         capsuleMode: inlineTarget ? 'recorded' : 'off',
         facing: session.quaternion ? s.facing : s.facing === 'recorded' ? 'neutral' : s.facing,
-        camera: { ...s.camera, preset: 'iso', nonce: s.camera.nonce + 1 },
+        camera: { ...s.camera, preset: DEFAULT_CAMERA, nonce: s.camera.nonce + 1 },
         // Every recording starts on the canonical track with no diagnostic alignment.
         track: CANONICAL_TRACK,
         trackText: canonicalText,
@@ -309,7 +337,7 @@ export const useStudio = create<StudioState>((set, get) => ({
       lanes: { ...s.lanes, ...V1_LANES },
       deviationRef: v1.has.colliders ? 'centerline' : 'route',
       nominalTrack: false,
-      camera: { ...s.camera, preset: 'iso', nonce: s.camera.nonce + 1 },
+      camera: { ...s.camera, preset: DEFAULT_CAMERA, nonce: s.camera.nonce + 1 },
       track: CANONICAL_TRACK,
       trackText: canonicalText,
       trackError: null,
@@ -416,6 +444,11 @@ export const useStudio = create<StudioState>((set, get) => ({
   setSignedDeviation: (signedDeviation) => set({ signedDeviation }),
   toggleLane: (k) => set((s) => ({ lanes: { ...s.lanes, [k]: !s.lanes[k] } })),
   setChartsOpen: (chartsOpen) => set({ chartsOpen }),
+  setLayout(patch) {
+    const layout = { ...get().layout, ...patch }
+    writeLocal(LAYOUT_KEY, JSON.stringify(layout))
+    set({ layout })
+  },
   setTheme(theme) {
     writeLocal(THEME_KEY, theme)
     set({ theme })
