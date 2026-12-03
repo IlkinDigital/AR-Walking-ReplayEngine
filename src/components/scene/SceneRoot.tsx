@@ -100,10 +100,9 @@ export default function SceneRoot() {
   const rawHeights = heightView === 'raw'
   const groundY = rawHeights ? 0 : model.floorY
   const ctx = useMemo<SceneCtx>(() => ({ model, frame, palette, track, reducedMotion, configs, deviation, groundY, rawHeights }), [model, frame, palette, track, reducedMotion, configs, deviation, groundY, rawHeights])
-  const showHeadRay = useStudio((s) => s.layers.headRay)
   const showCornerLabels = useStudio((s) => s.layers.cornerLabels)
   const [registry] = useState<LabelRegistry>(() => new Map())
-  const labels = useMemo(() => buildLabels(model, track, deviation, showHeadRay, showCornerLabels, groundY, rawHeights), [model, track, deviation, showHeadRay, showCornerLabels, groundY, rawHeights])
+  const labels = useMemo(() => buildLabels(model, track, deviation, showCornerLabels, groundY, rawHeights), [model, track, deviation, showCornerLabels, groundY, rawHeights])
 
   return (
     <div className="absolute inset-0">
@@ -150,7 +149,7 @@ export default function SceneRoot() {
   )
 }
 
-function buildLabels(model: ReturnType<typeof useLap>['model'], track: SceneCtx['track'], deviation: DeviationTarget, headRay: boolean, cornerLabels: boolean, g: number, raw: boolean): LabelSpec[] {
+function buildLabels(model: ReturnType<typeof useLap>['model'], track: SceneCtx['track'], deviation: DeviationTarget, cornerLabels: boolean, g: number, raw: boolean): LabelSpec[] {
   const start = capsuleStartOf(track)
   const out: LabelSpec[] = [
     { key: 'ax', className: 'scene-label scene-label--axis', content: '+X', pos: () => toScene(2.45, g + 0.02, 0) },
@@ -165,17 +164,7 @@ function buildLabels(model: ReturnType<typeof useLap>['model'], track: SceneCtx[
       pos: () => toScene(start[0], (raw && Number.isFinite(start[1]) ? start[1] : g) + 0.05, start[2] - 0.9),
     })
   }
-  if (model.v1 && headRay && model.quaternion) {
-    out.push({
-      key: 'ray',
-      className: 'scene-label scene-label--dim',
-      content: 'head-forward (not eye gaze)',
-      pos: (f: FrameState) => {
-        if (!Number.isFinite(f.quat[0])) return null
-        return [f.sx, f.sy + 0.32, f.sz]
-      },
-    })
-  }
+  // The head ray has no caption in the scene; the legend names it (head-forward, not gaze).
   if (model.v1 && model.v1.centerline) {
     const b0 = model.v1.centerline.boxes[0]!
     out.push({ key: 'cl', className: 'scene-label scene-label--dim', content: 'walking centerline (colliders)', pos: () => toScene((b0.a[0] + b0.b[0]) / 2, (raw ? b0.a[1] : g) + 0.02, (b0.a[2] + b0.b[2]) / 2 + 0.9) })

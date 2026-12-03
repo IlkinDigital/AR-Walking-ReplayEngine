@@ -162,6 +162,8 @@ test('v1: floor / raw-heights toggle; no overlay caption or corner coordinates i
   const stage = page.locator('#stage')
   // Overlay configuration lives in the HUD only, not as a caption on the in-scene marker.
   await expect(stage).not.toContainText('not calibrated')
+  // The head ray is explained in the legend only, not by a floating caption.
+  await expect(stage.getByText('head-forward (not eye gaze)')).toHaveCount(0)
   await expect(stage.getByText('30° | Horizontal | Binocular | BSOD')).toHaveCount(1)
   // Corner labels are off by default; the toolbar toggle shows names (never coordinates).
   await expect(stage.getByText('Corner2', { exact: true })).toHaveCount(0)
