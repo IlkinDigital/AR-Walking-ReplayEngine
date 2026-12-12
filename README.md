@@ -344,7 +344,3 @@ To regenerate the cross-check reference after changing the synthetic generator:
 npm run fixtures
 cd legacy && python crosscheck.py ../fixtures/demo_SYNTHETIC.csv '0,0\n0,14.7\n36.534,14.7\n36.534,0' > ../fixtures/legacy_crosscheck_SYNTHETIC.json
 ```
-
-See [MIGRATION_NOTES.md](MIGRATION_NOTES.md) for the data contracts, the
-behaviours that changed deliberately, and the assumptions that still need
-confirmation.
